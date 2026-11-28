@@ -85,6 +85,9 @@ def main():
 
     torch.manual_seed(1234 + rank); torch.set_float32_matmul_precision("high")
     llm, cfg, vloss, _ = load_model(args.backbone, dev)
+    if vloss is None:
+        vloss = float("nan")      # checkpoints written by save() below carry no val_loss, so a
+                                  # continued run (this script's own output as --backbone) hits None
     if args.init:
         ck = torch.load(args.init, map_location=dev, weights_only=False)
         llm.load_state_dict(ck["model"])
@@ -118,7 +121,7 @@ def main():
             return
         os.makedirs(args.out, exist_ok=True)
         torch.save({"model": raw.state_dict(), "config": {**cfg.to_dict(), "preset": "500M"},
-                    "backbone": args.backbone}, f"{args.out}/{tag}")
+                    "backbone": args.backbone, "val_loss": vloss, "step": step}, f"{args.out}/{tag}")
         log(f"saved -> {args.out}/{tag}")
 
     model.train()

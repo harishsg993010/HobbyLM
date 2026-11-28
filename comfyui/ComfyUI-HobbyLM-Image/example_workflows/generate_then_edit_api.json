@@ -1,0 +1,7 @@
+{
+  "1": {"class_type": "HobbyLMLoader", "inputs": {"ckpt_name": "model_v2_768u.pt"}},
+  "2": {"class_type": "HobbyLMGenerate", "inputs": {"model": ["1", 0], "prompt": "a red sports car parked on a coastal road, photo", "resolution": "512", "steps": 50, "cfg": 4.5, "seed": 3, "batch_size": 1, "watermark": true}},
+  "3": {"class_type": "HobbyLMEdit", "inputs": {"model": ["1", 0], "image": ["2", 0], "instruction": "make the car blue", "steps": 50, "text_guidance": 7.5, "image_guidance": 1.2, "seed": 0, "watermark": true}},
+  "4": {"class_type": "SaveImage", "inputs": {"images": ["2", 0], "filename_prefix": "hobbylm_source"}},
+  "5": {"class_type": "SaveImage", "inputs": {"images": ["3", 0], "filename_prefix": "hobbylm_edit"}}
+}

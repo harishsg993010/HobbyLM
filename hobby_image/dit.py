@@ -70,14 +70,15 @@ class Attention(nn.Module):
         self.qn = RMSNorm(self.hd) if qk_norm else nn.Identity()
         self.kn = RMSNorm(self.hd) if qk_norm else nn.Identity()
 
-    def forward(self, x: Tensor, ctx: Tensor | None = None) -> Tensor:
+    def forward(self, x: Tensor, ctx: Tensor | None = None, mask: Tensor | None = None) -> Tensor:
+        """mask: optional (B, M) bool over the context tokens, True = attend (cross-attn padding mask)."""
         B, N, _ = x.shape
         src = ctx if self.cross else x
         q = self.qn(self.q(x).view(B, N, self.heads, self.hd)).transpose(1, 2)
         kv = self.kv(src).view(B, src.shape[1], 2, self.heads, self.hd)
         k = self.kn(kv[:, :, 0]).transpose(1, 2)
         v = kv[:, :, 1].transpose(1, 2)
-        o = F.scaled_dot_product_attention(q, k, v)
+        o = F.scaled_dot_product_attention(q, k, v, attn_mask=None if mask is None else mask[:, None, None, :])
         return self.o(o.transpose(1, 2).reshape(B, N, -1))
 
 
@@ -95,10 +96,10 @@ class DiTBlock(nn.Module):
         self.adaln = nn.Sequential(nn.SiLU(), nn.Linear(d, 6 * d))
         nn.init.zeros_(self.adaln[-1].weight); nn.init.zeros_(self.adaln[-1].bias)
 
-    def forward(self, x: Tensor, cond: Tensor, ctx: Tensor) -> Tensor:
+    def forward(self, x: Tensor, cond: Tensor, ctx: Tensor, ctx_mask: Tensor | None = None) -> Tensor:
         sa_s, sa_sc, sa_g, ml_s, ml_sc, ml_g = self.adaln(cond).chunk(6, dim=-1)
         x = x + sa_g[:, None] * self.sa(modulate(self.ln1(x), sa_s, sa_sc))
-        x = x + self.ca(self.lnc(x), ctx)                       # cross-attn to VLM tokens
+        x = x + self.ca(self.lnc(x), ctx, ctx_mask)             # cross-attn to text tokens
         x = x + ml_g[:, None] * self.mlp(modulate(self.ln2(x), ml_s, ml_sc))
         return x
 
@@ -123,28 +124,45 @@ class HobbyImageDiT(nn.Module):
         nn.init.zeros_(self.head.weight); nn.init.zeros_(self.head.bias)
         nn.init.trunc_normal_(self.pos, std=0.02)
 
-    def forward(self, x: Tensor, t: Tensor, ctx: Tensor, task: Tensor | None = None) -> Tensor:
-        """x: (B, in_ch, H, 2*panel_w) two-panel DC-AE latent. t: (B,). ctx: (B, M, ctx_dim).
-        Returns velocity (B, out_ch, H, 2*panel_w)."""
+    def forward(self, x: Tensor, t: Tensor, ctx: Tensor, task: Tensor | None = None,
+                ctx_mask: Tensor | None = None) -> Tensor:
+        """x: (B, in_ch, H, W) DC-AE latent. W = 2*panel_w -> two-panel canvas [target | source] (the
+        original layout); W = panel_w -> SINGLE panel (text-to-image without the blank source panel: half
+        the tokens). H may differ from cfg.latent_h: the learned pos-embed grid is then resampled, so one
+        set of weights serves several resolutions. t: (B,). ctx: (B, M, ctx_dim). ctx_mask: (B, M) bool.
+        Returns velocity (B, out_ch, H, W)."""
         cfg = self.cfg
         B, _, H, W = x.shape
         h = self.patch_embed(x).flatten(2).transpose(1, 2)      # (B, N, d)
-        h = h + self.pos
-        # panel embedding: tokens in the left half vs right half (by column)
-        gw = W // cfg.patch
-        col = torch.arange(self.n_tokens, device=x.device) % gw
-        left = (col < gw // 2)
-        h = h + torch.where(left[None, :, None], self.panel[0], self.panel[1])
+        gh, gw = H // cfg.patch, W // cfg.patch
+        ch, cw = cfg.latent_h // cfg.patch, self.canvas_w // cfg.patch   # stored pos grid (canvas)
+        if gh == ch and gw == cw:                               # native two-panel canvas (original path)
+            h = h + self.pos
+            col = torch.arange(self.n_tokens, device=x.device) % gw
+            left = (col < gw // 2)
+            h = h + torch.where(left[None, :, None], self.panel[0], self.panel[1])
+        else:
+            fw = gh * cw // ch                                  # canvas width at this resolution
+            assert gw in (fw, fw // 2), f"bad latent shape {H}x{W} for stored grid {ch}x{cw}"
+            pos = self.pos.float().view(1, ch, cw, -1)
+            if gh != ch:
+                pos = F.interpolate(pos.permute(0, 3, 1, 2), size=(gh, fw), mode="bicubic",
+                                    align_corners=False, antialias=gh < ch).permute(0, 2, 3, 1)
+            if gw == fw:                                        # two-panel at a resampled resolution
+                pan = torch.cat([self.panel[0].expand(gw // 2, -1), self.panel[1].expand(gw // 2, -1)])
+                pos = pos + pan[None, None]
+            else:                                               # single panel = left (target) half only
+                pos = pos[:, :, :gw] + self.panel[0]
+            h = h + pos.reshape(1, gh * gw, -1).to(h.dtype)
         cond = self.t_mlp(sinusoidal(t * 1000.0, cfg.d_model))
         if task is not None:
             cond = cond + self.task_emb(task)
         for blk in self.blocks:
-            h = blk(h, cond, ctx)
+            h = blk(h, cond, ctx, ctx_mask)
         s, sc = self.adaln_f(cond).chunk(2, dim=-1)
         h = modulate(self.ln_f(h), s, sc)
         h = self.head(h)                                        # (B, N, p*p*out)
         # unpatchify
-        gh = H // cfg.patch
         h = h.view(B, gh, gw, cfg.patch, cfg.patch, cfg.out_channels)
         h = h.permute(0, 5, 1, 3, 2, 4).reshape(B, cfg.out_channels, H, W)
         return h

@@ -1,0 +1,13 @@
+GEdit-Bench-EN | model_v2_768t_t7.5_i1.2_native | judge Qwen/Qwen2.5-VL-72B-Instruct-AWQ (vLLM, greedy) | unparsed 0
+
+Full set: 0 edits
+task                      SC      PQ       O     n
+AVERAGE                0.000   0.000   0.000
+
+Intersection subset: 0 edits
+task                      SC      PQ       O     n
+AVERAGE                0.000   0.000   0.000
+
+Published, GEdit-Bench-EN full set, Qwen2.5-VL-72B judge (Step1X-Edit repo, EVAL.md): Q_SC / Q_PQ / Q_O
+  Step1X-Edit v1.0  7.39 / 7.28 / 7.07
+  Step1X-Edit v1.1  7.65 / 7.41 / 7.35

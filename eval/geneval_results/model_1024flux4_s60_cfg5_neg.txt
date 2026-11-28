@@ -1,0 +1,17 @@
+Summary
+=======
+Total images: 2212
+Total prompts: 553
+% correct images: 29.75%
+% correct prompts: 45.57%
+
+Task breakdown
+==============
+single_object    = 85.31% (273 / 320)
+two_object       = 20.96% (83 / 396)
+counting         = 15.62% (50 / 320)
+colors           = 56.91% (214 / 376)
+position         = 3.75% (15 / 400)
+color_attr       = 5.75% (23 / 400)
+
+Overall score (avg. over tasks): 0.31385

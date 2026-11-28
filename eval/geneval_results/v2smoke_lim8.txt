@@ -1,0 +1,12 @@
+Summary
+=======
+Total images: 32
+Total prompts: 8
+% correct images: 84.38%
+% correct prompts: 100.00%
+
+Task breakdown
+==============
+single_object    = 84.38% (27 / 32)
+
+Overall score (avg. over tasks): 0.84375

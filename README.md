@@ -19,7 +19,11 @@ Every variant shares one 500M sparse-MoE core and is published on Hugging Face u
 - **HobbyLM-Computer-Use** — function calling + an accessibility-tree GUI agent.
 - **HobbyLM-Omni** — multimodal: text + image + audio (TinyLLaVA-style, with vision and speech projectors).
 - **HobbyLM-Diffusion** — a masked-diffusion (LLaDA-style) variant for parallel, bidirectional decoding.
-- **HobbyLM-Image** — a separate 1024px text-to-image diffusion model (a DiT, not a language model).
+- **HobbyLM-Image** — a separate text-to-image diffusion model (a DiT, not a language model). The
+  current **HobbyLM-Image 2** (333M, flow matching) generates at 768px, edits images from plain
+  instructions, and renders quoted words into the scene —
+  **[try it in the browser](https://huggingface.co/spaces/rootxhacker/HobbyLM-Image-2)**
+  ([weights](https://huggingface.co/rootxhacker/HobbyLM-image-2)).
 
 Each model repo ships `safetensors` + `config.json`; the GGUF builds live in **HobbyLM-gguf**.
 
@@ -88,6 +92,8 @@ tests/          smoke + integration tests
 docs/           architecture notes + plans
 assets/         small test fixtures (jfk.wav, test_dog.jpg)
 hobby_image/    text-to-image diffusion model package (DiT + U-Net)
+space_image/    Hugging Face Space (Gradio demo) for HobbyLM-Image 2
+comfyui/        ComfyUI custom-node pack for HobbyLM-Image 2
 hobby-rs/       Rust CPU inference engine
 hobby-rs-cli/   standalone CLI build of the engine
 hobby-chat/     Tauri desktop app

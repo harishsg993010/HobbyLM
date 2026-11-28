@@ -1,0 +1,51 @@
+HobbyLM-Image watermark verification | TrustMark-Q, payload HLMI768u | 268 watermarked model outputs
+Image change from watermarking: PSNR mean 42.2 dB, min 36.2 dB
+
+transformation                            detected    rate
+none                                     268/268    100.0%
+JPEG quality 90                          267/268     99.6%
+JPEG quality 75                          265/268     98.9%
+JPEG quality 50                          260/268     97.0%
+JPEG quality 30                          246/268     91.8%
+WebP quality 60                          256/268     95.5%
+resize to 75%                            268/268    100.0%
+resize to 50%                            268/268    100.0%
+resize to 25%                            266/268     99.3%
+upscale to 200%                          268/268    100.0%
+centre crop, 75% of area                 268/268    100.0%
+centre crop, 50% of area                   0/268      0.0%
+centre crop, 25% of area                   0/268      0.0%
+corner crop, 50% of area                   0/268      0.0%
+screenshot (60% size + JPEG 80)          267/268     99.6%
+re-shared twice (JPEG 75 then 70)        262/268     97.8%
+blur radius 1                            268/268    100.0%
+blur radius 2                            268/268    100.0%
+noise sigma 8                            266/268     99.3%
+noise sigma 20                           244/268     91.0%
+brightness +30%                          218/268     81.3%
+contrast +40%                            214/268     79.9%
+saturation 50%                           267/268     99.6%
+grayscale                                258/268     96.3%
+horizontal flip                          268/268    100.0%
+rotate 5 degrees                           0/268      0.0%
+rotate 90 degrees                          0/268      0.0%
+
+After TrustMark's own public remover: 1/40 still detected
+
+False positives (images that were never watermarked):
+  real photos              none                               HobbyLM 0/391, any TrustMark codeword 18/391
+  real photos              JPEG quality 75                    HobbyLM 0/391, any TrustMark codeword 13/391
+  real photos              resize to 50%                      HobbyLM 0/391, any TrustMark codeword 17/391
+  real photos              centre crop, 50% of area           HobbyLM 0/391, any TrustMark codeword 13/391
+  real photos              screenshot (60% size + JPEG 80)    HobbyLM 0/391, any TrustMark codeword 7/391
+  unmarked model outputs   none                               HobbyLM 0/268, any TrustMark codeword 8/268
+  unmarked model outputs   JPEG quality 75                    HobbyLM 0/268, any TrustMark codeword 7/268
+  unmarked model outputs   resize to 50%                      HobbyLM 0/268, any TrustMark codeword 8/268
+  unmarked model outputs   centre crop, 50% of area           HobbyLM 0/268, any TrustMark codeword 14/268
+  unmarked model outputs   screenshot (60% size + JPEG 80)    HobbyLM 0/268, any TrustMark codeword 7/268
+  total: 0 false positives in 3295 checks
+
+Detection by image type (none / JPEG 75 / resize 50% / centre crop 50% / screenshot):
+  text-to-image 768px          100% / 100% / 100% / 0% / 100%   (n=36)
+  text rendering 512px         100% / 98% / 100% / 0% / 100%   (n=100)
+  edit outputs, mixed sizes    100% / 99% / 100% / 0% / 99%   (n=132)

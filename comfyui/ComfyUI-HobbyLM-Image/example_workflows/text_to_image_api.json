@@ -1,0 +1,6 @@
+{
+  "1": {"class_type": "HobbyLMLoader", "inputs": {"ckpt_name": "model_v2_768u.pt"}},
+  "2": {"class_type": "HobbyLMGenerate", "inputs": {"model": ["1", 0], "prompt": "a red fox sitting in a snowy forest, golden hour light, photo", "resolution": "768", "steps": 50, "cfg": 4.5, "seed": 0, "batch_size": 1, "watermark": true}},
+  "3": {"class_type": "SaveImage", "inputs": {"images": ["2", 0], "filename_prefix": "hobbylm_t2i"}},
+  "4": {"class_type": "HobbyLMDetectWatermark", "inputs": {"image": ["2", 0]}}
+}

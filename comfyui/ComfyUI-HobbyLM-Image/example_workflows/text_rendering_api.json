@@ -1,0 +1,6 @@
+{
+  "1": {"class_type": "HobbyLMLoader", "inputs": {"ckpt_name": "model_v2_768u.pt"}},
+  "2": {"class_type": "HobbyLMText", "inputs": {"model": ["1", 0], "prompt": "a road sign in the desert that says \"NEXT EXIT\" under a blue sky", "layout": "one word per line", "steps": 50, "text_guidance": 5.0, "glyph_guidance": 1.5, "seed": 0, "batch_size": 1, "watermark": true}},
+  "3": {"class_type": "SaveImage", "inputs": {"images": ["2", 0], "filename_prefix": "hobbylm_text"}},
+  "4": {"class_type": "SaveImage", "inputs": {"images": ["2", 1], "filename_prefix": "hobbylm_glyph_panel"}}
+}

@@ -1,0 +1,2 @@
+Emu Edit test, 500 edits, model_v2_768t: text guidance / image guidance -> clip_dir / clip_im / clip_out / l1 / dino
+  cfg_t 7.5 cfg_i 1.2: 0.090 / 0.859 / 0.279 / 0.120 / 0.787

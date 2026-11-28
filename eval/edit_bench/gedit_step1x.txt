@@ -1,0 +1,35 @@
+GEdit-Bench-EN | step1x | judge Qwen/Qwen2.5-VL-72B-Instruct-AWQ (vLLM, greedy) | unparsed 0
+
+Full set: 606 edits
+task                      SC      PQ       O     n
+background_change      7.575   7.300   7.245    40
+color_alter            8.450   7.150   7.508    40
+material_alter         7.850   6.625   7.127    40
+motion_change          6.225   7.150   5.945    40
+ps_human               6.486   7.571   6.482    70
+style_change           6.433   7.533   6.777    60
+subject-add            7.883   7.533   7.483    60
+subject-remove         6.895   7.316   6.348    57
+subject-replace        8.167   7.317   7.622    60
+text_change            8.919   7.374   7.822    99
+tone_transfer          6.875   6.850   6.696    40
+AVERAGE                7.433   7.247   7.005
+
+Intersection subset: 434 edits
+task                      SC      PQ       O     n
+background_change      7.621   7.310   7.328    29
+color_alter            8.912   7.029   7.865    34
+material_alter         7.893   6.750   7.227    28
+motion_change          6.273   7.182   6.023    22
+ps_human               6.512   7.512   6.560    41
+style_change           6.292   7.625   6.703    48
+subject-add            8.368   7.553   7.917    38
+subject-remove         6.952   7.405   6.450    42
+subject-replace        8.283   7.304   7.721    46
+text_change            9.111   7.321   7.977    81
+tone_transfer          6.680   6.600   6.533    25
+AVERAGE                7.536   7.236   7.119
+
+Published, GEdit-Bench-EN full set, Qwen2.5-VL-72B judge (Step1X-Edit repo, EVAL.md): Q_SC / Q_PQ / Q_O
+  Step1X-Edit v1.0  7.39 / 7.28 / 7.07
+  Step1X-Edit v1.1  7.65 / 7.41 / 7.35

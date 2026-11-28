@@ -1,0 +1,342 @@
+% HobbyLM-1B build sections: draft for Harish S. G. to review and merge.
+% Written by Hariharan M. S. and Prabhurajhan R.
+% Compiles standalone with pdflatex. Section numbers start at 3 so they slot
+% in after Harish's architecture section (Section 2).
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\IfFileExists{lmodern.sty}{\usepackage[T1]{fontenc}\usepackage{lmodern}}{}
+\usepackage[expansion=false]{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\setlength{\emergencystretch}{3em}
+
+\title{HobbyLM-1B: Building a 1B Sparse MoE on the HobbyLM Architecture\\[0.3em]
+\large Draft sections for the HobbyLM technical report}
+\author{Harish S.\,G. \and Hariharan M.\,S. \and Prabhurajhan R.}
+\date{Draft, \today}
+
+\begin{document}
+\maketitle
+
+\noindent Written by Hariharan M.\,S. and Prabhurajhan R. for Harish S.\,G. to review and merge.
+Items marked \todo{\ldots} need a log, a run or a decision before submission.
+Architecture details are summarized only where these sections depend on them; Section~2 (Harish) is the authority.
+
+\paragraph{Author contributions.}
+Harish S.\,G. designed the HobbyLM architecture. Hariharan M.\,S. and Prabhurajhan R. built HobbyLM-1B: they curated the 100B-token training data, built the data pipeline and training infrastructure, ran the pretraining and anneal phases, and carried out the evaluation and analysis reported here.
+
+\setcounter{section}{2}
+
+% ---------------------------------------------------------------------------
+\section{Data}\label{sec:data}
+
+\subsection{Mixture}
+
+HobbyLM-1B was trained on a schedule of 100B tokens drawn from five sources (Table~\ref{tab:data}). The main phase draws from four of them; the anneal phase uses a separate high-quality set.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Training data.}\label{tab:data}
+\begin{tabularx}{\linewidth}{@{}l Y r r r l@{}}
+\toprule
+Source & Dataset & Shards & Tokens & Share & Phase \\
+\midrule
+Educational web & FineWeb-Edu, GPT-2 shards \code{000001}--\code{000600} of \code{karpathy/\allowbreak fineweb-edu-100B-\allowbreak gpt2-token-shards} & 600 & 60B & 60\% & Main \\
+Filtered web & \code{mlfoundations/dclm-baseline-1.0} & 150 & 15B & 15\% & Main \\
+Code & \code{codeparrot/codeparrot-clean} & 100 & 10B & 10\% & Main \\
+Math & \code{HuggingFaceTB/finemath}, \code{finemath-4plus} & 100 & 10B & 10\% & Main \\
+Anneal & Cosmopedia-v2 (3.5B) + FineMath-4plus (1.5B) & 50 & 5B & 5\% & Anneal \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Validation uses one held-out FineWeb shard (\code{fineweb\_val\_\allowbreak 000000.bin} from \code{kjj0/\allowbreak fineweb10B-gpt2}).
+The code source was a fallback: \code{bigcode/starcoderdata} was gated for our access token. codeparrot-clean is predominantly Python.
+
+\subsection{Tokenizer}
+
+We kept the GPT-2 BPE tokenizer (50,257 tokens, embedding padded to 50,304). Before deciding, we compared it with the SmolLM2 tokenizer on samples of our own mixture, per source:
+\begin{itemize}
+\item Code: 35\% fewer tokens with SmolLM2.
+\item English web text: 2\% more tokens with SmolLM2.
+\item Math: 7\% more tokens with SmolLM2.
+\item Overall: 4.19\% fewer tokens with SmolLM2.
+\end{itemize}
+We had set a 5\% overall saving as the threshold for switching. Below it, the gain did not justify losing direct comparability with our 130M experiments (Section~\ref{sec:order130m}), which all used GPT-2.
+\todo{sample size and exact procedure of the tokenizer comparison.}
+
+\subsection{Shard format and pre-tokenization}
+
+All data was tokenized before training into binary shards of 100M tokens each. Each shard has a 1,024-byte header (256 int32 values: magic number 20240520, version 1, token count) followed by uint16 token IDs. Documents are separated by the end-of-text token. Documents of 80 characters or fewer were dropped; no further filtering or deduplication was applied beyond what the source datasets already include.
+
+FineWeb-Edu was downloaded as pre-built shards and checked byte-for-byte against this format. DCLM, code, math and anneal shards were built by streaming each source in its published order.
+
+\subsection{Shard ordering}\label{sec:shardorder}
+
+Shards are consumed whole, so shard order determines what the model sees over time. We use a seeded, stratified order that interleaves the four main-phase families in proportion to their shard counts. Before launch we verified the order on all 950 main-phase shards (Table~\ref{tab:thirds}). Section~\ref{sec:order130m} shows why this matters.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Family mix in each third of the main-phase shard order.}\label{tab:thirds}
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+Third & Shards & Edu & DCLM & Code & Math \\
+\midrule
+1 & 317 & 63.09\% & 15.77\% & 10.73\% & 10.41\% \\
+2 & 317 & 63.09\% & 15.77\% & 10.41\% & 10.73\% \\
+3 & 316 & 63.29\% & 15.82\% & 10.44\% & 10.44\% \\
+\midrule
+Target & & 63.2\% & 15.8\% & 10.5\% & 10.5\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tokens consumed vs.\ unique}\label{sec:unique}
+
+The schedule consumes $95{,}367 \text{ steps} \times 1{,}048{,}576$ tokens $\approx 100.0$B tokens:
+\begin{itemize}
+\item \textbf{Main phase:} 81,062 steps $\approx 85.0$B tokens, drawn from a 95B-token pool. Not every main-phase shard was consumed.
+\item \textbf{Anneal:} 14,305 steps $\approx 15.0$B tokens from the 5B anneal set, about 3 passes.
+\end{itemize}
+The anneal's FineMath portion streams from the start of the same \code{finemath-4plus} split used for the main math shards, so it likely overlaps the first ${\sim}1.5$B tokens of the main math data. We therefore estimate \textbf{88.5--90B unique tokens}. \todo{confirm overlap by hashing documents.}
+
+% ---------------------------------------------------------------------------
+\section{Training}\label{sec:training}
+
+\subsection{Setup}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Training configuration.}\label{tab:config}
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+Setting & Value \\
+\midrule
+Hardware & 4$\times$ NVIDIA H200 SXM, one node, on-demand (Jarvis Labs) \\
+Parallelism & PyTorch DDP via \code{torchrun}; gradient all-reduce only on the last micro-step (\code{no\_sync} otherwise) \\
+Sequence length & 1,024 \\
+Micro-batch & 32 sequences per GPU \\
+Gradient accumulation & 8 \\
+Tokens per optimizer step & 1,048,576 \\
+Precision & bf16 autocast, fp32 master weights, TF32 matmuls, fp32 router logits \\
+Loss & Cross-entropy, chunked (``fused'') so full-vocabulary logits are never materialized; final-logit z-loss $10^{-4}$; router z-loss $10^{-3}$; balance loss $10^{-3}$ \\
+Compilation & Whole-model \code{torch.compile} \\
+Optimizers & Muon (hidden and expert matrices) + AdamW (embeddings, norms, router); see Section~2 \\
+Peak learning rate & Muon 0.04, AdamW $6\times10^{-4}$ (base 0.02 / $3\times10^{-4}$, scaled by $\sqrt{1{,}048{,}576/262{,}144}=2$) \\
+Muon & Nesterov momentum 0.95, weight decay 0.1, 5 Newton--Schulz iterations \\
+AdamW & $\beta=(0.9,\,0.95)$, weight decay 0.1 \\
+Schedule & 100-step linear warmup; constant; linear decay over the last 40\% to $0.1\times$ peak \\
+Gradient clipping & 1.0 \\
+Expert balancing & Aux-loss-free bias, update rate $10^{-3}$, frozen at 95\% of the schedule (step 90,598) \\
+Seed & 1337 \\
+Code revision & \code{86dbb90} (\url{https://github.com/harims95/hobbylm-1b}) \\
+Software & PyTorch 2.12.0+cu130 \todo{confirm from the training box} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Two phases, one schedule}
+
+The learning-rate schedule spans all 95,367 steps. The main phase stops at step 81,062. The anneal resumes from the main-phase checkpoint with the same optimizer state and schedule position, changing only the data to the anneal set. At resume, the first anneal loss was 2.34 and the Muon learning rate was 0.0175, confirming the cooldown continued rather than restarted. The handoff was automated and gated on a successful checkpoint backup and these two checks.
+
+\subsection{Throughput}\label{sec:throughput}
+
+Before the full run, we measured candidate configurations on the same 4$\times$ H200 node with 20-step runs. The trainer logs a cumulative average step time from the start of the loop, so step~0 includes compilation and setup. We report the derived steady step
+\[
+t_{\text{steady}} = \frac{\bar t_N\,(N+1) - t_0}{N},
+\]
+where $\bar t_N$ is the logged average at step $N$ and $t_0$ the logged step-0 time.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Step time at 1,048,576 tokens per step on 4$\times$ H200.}\label{tab:throughput}
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Configuration & Step 0 & Steady step & Memory/GPU & Val loss @ 20 \\
+\midrule
+seq 2048, micro 4, eager, accum 32 & 8.70\,s & 6.12\,s & 50.3\,GB & 8.639 \\
+seq 1024, micro 32, eager, accum 8 & 7.57\,s & 4.98\,s & 122.0\,GB & 8.692 \\
+\textbf{seq 1024, micro 32, compiled, accum 8} & 31.09\,s & \textbf{2.48\,s} & 76.5\,GB & 8.677 \\
+\quad + native GQA in SDPA & 28.54\,s & 2.51\,s & 72.4\,GB & 8.662 \\
+seq 1024, micro 64, compiled, accum 4 & 35.10\,s & 2.41\,s & 131.9\,GB & 8.764 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At fixed sequence length and micro-batch, compilation halved the step time (4.98\,s $\to$ 2.48\,s). Shorter sequences with a larger micro-batch, without compilation, gave 6.12\,s $\to$ 4.98\,s.
+
+We kept micro-batch 32. Micro-batch 64 was 2.6\% faster but used ${\sim}132$\,GB per GPU, had worse short-run validation loss, and halved the number of aux-free bias updates per optimizer step, since the bias updates once per micro-batch. Native GQA saved ${\sim}4$\,GB per GPU without a speed gain, so we kept the explicit key/value repeat.
+
+On the flagship node, a 50-step check gave a steady step of 2.49\,s. Averaged over the whole run, including validation every 250 steps and checkpoints every 1,000, the step time was 2.57\,s. GPUs drew roughly 680--700\,W at 93--100\% utilization with 76.5\,GB in use.
+
+\paragraph{Model FLOPs utilization.}
+Using $6N$ FLOPs per token with $N = 305$M active parameters, 2.49\,s per step is about 193\,TFLOP/s per GPU, or \textbf{${\sim}19.5\%$ MFU} against the H200's 989\,TFLOP/s dense BF16 peak. Including attention FLOPs ($12 \cdot L \cdot H \cdot d_{\text{head}} \cdot T$ per token) gives ${\sim}25\%$. \todo{confirm the peak figure for our H200 variant.} Small expert matmuls (hidden size 224), routing overhead and the fp32 router keep utilization below what dense models of similar size reach.
+
+\subsection{Compute accounting}\label{sec:compute}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Compute for the final run.}\label{tab:compute}
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Phase & Steps & Tokens & Wall clock & GPU-hours \\
+\midrule
+Main pretraining & 81,062 & 85.0B & \todo{} & \todo{} \\
+Anneal & 14,305 & 15.0B & \todo{} & \todo{} \\
+\midrule
+\textbf{Total} & \textbf{95,367} & \textbf{100.0B} & \textbf{${\sim}68$\,h} & \textbf{${\sim}272$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The total is derived from $95{,}367 \times 2.57\,\text{s} \approx 68.1$\,h on 4 GPUs. \todo{replace with the logged runtimes of WandB runs \code{9dt5kd53} and \code{zrljf9z6}. Our public posts used ${\sim}76$\,h / ${\sim}304$ GPU-hours, which included setup time; correct them if the logs confirm ${\sim}68$\,h.}
+
+Excluded: the 130M experiments, failed launches on another provider, 20-step sanity and throughput checks, evaluation, and all post-training. The node was billed at \$15.20/h for compute plus storage; total billing for the instance, including data staging and checks, was about \$1,167. \todo{confirm rate and total from the Jarvis invoice.}
+
+\subsection{Engineering issues}\label{sec:issues}
+
+\paragraph{Pre-step hang.}
+On our first provider, every launch hung before step~0 on one and four GPUs. GPU memory was allocated and \code{nvidia-smi} reported 100\% utilization, but power stayed near 120\,W, \code{pmon} showed no compute, and no loss was produced. Running fully eager avoided the hang. The model code contained two \code{torch.compile} decorators nested inside the custom operators of an experimental FP8 output head that our configuration does not use. Removing them (commit \code{df7e3ad}) and keeping whole-model compilation produced working compiled runs. These runs were on a different provider, so the environment also changed, and since the FP8 operators are only called when the FP8 head is enabled, we have not established the exact cause.
+
+\paragraph{Data order.} See Section~\ref{sec:order130m}.
+
+\paragraph{Checkpoint storage.}
+Each checkpoint (weights plus Muon and AdamW state) is ${\sim}8.5$\,GB. Around step 33,000, uploads to our checkpoint repository failed on a storage quota, and local checkpoints accumulated until the disk reached 85\%. We raised the quota and pruned local checkpoints without interrupting training. The backup process now keeps the latest three checkpoints locally and deletes older ones only after a confirmed upload.
+
+% ---------------------------------------------------------------------------
+\section{Results}\label{sec:results}
+
+\subsection{Evaluation setup}
+
+We evaluate with the EleutherAI LM Evaluation Harness, 0-shot, on HellaSwag, PIQA, WinoGrande, ARC-Easy, ARC-Challenge, OpenBookQA and BoolQ. \todo{harness version, metric per task (acc vs.\ acc\_norm), batch size, dtype (fp32), and standard errors.}
+
+\subsection{Main results}
+
+\begin{table}[h]
+\centering
+\small
+\caption{0-shot results before and after the anneal.}\label{tab:results}
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+Task & Before anneal (step 81,062) & Final (step 95,367) & Change \\
+\midrule
+HellaSwag & 35.76 & 43.66 & +7.90 \\
+PIQA & 64.04 & 68.34 & +4.30 \\
+WinoGrande & 51.07 & 52.41 & +1.34 \\
+ARC-Easy & 48.40 & 54.59 & +6.19 \\
+OpenBookQA & 30.60 & 35.20 & +4.60 \\
+ARC-Challenge & 26.88 & 29.52 & +2.64 \\
+BoolQ & 56.24 & 49.54 & $-6.70$ \\
+\midrule
+\textbf{Average} & \textbf{44.71} & \textbf{47.61} & \textbf{+2.90} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\todo{baselines (Pythia-410M, SmolLM2-135M, Gemma-3-270M, our 130M) re-run in the same harness and settings, reported with training tokens and total/active parameters. Published numbers from other setups are not comparable.}
+
+% ---------------------------------------------------------------------------
+\section{Analysis}\label{sec:analysis}
+
+\subsection{Data order at 130M}\label{sec:order130m}
+
+We tested the data mixture on a 130M-preset model (140.0M total, 62.1M active parameters, 12 layers) with 5B tokens (4,050 main + 720 anneal steps) before training the 1B. \todo{hardware, eval settings and the baseline's exact configuration.}
+
+\begin{table}[h]
+\centering
+\small
+\caption{130M experiments, 7-task average.}\label{tab:130m}
+\begin{tabular}{@{}l l r r@{}}
+\toprule
+Run & Data & Tokens & Average \\
+\midrule
+Baseline & FineWeb & 10B & 42.97 \\
+Sequential loader & Our mix, consumed source by source & 5B & 40.70 \\
+Stratified order & Our mix, interleaved (Section~\ref{sec:shardorder}) & 5B & 43.34 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Our first loader expanded each source's file pattern in order and, even with shuffling enabled, picked among sources rather than across all shards. In practice it consumed educational web, then DCLM, then code; math was never reached. Validation loss rose from 3.74 to 5.13 in the tail of that run, and the curated mixture scored below the baseline even after a rescue anneal. With stratified ordering, the same data and model beat the baseline on half the tokens. Shard order is effectively a training hyperparameter whenever sources are stored separately. A cheap check (printing the source of the first shards and the mix per third, as in Table~\ref{tab:thirds}) catches the failure before launch.
+
+\subsection{What the anneal changed}\label{sec:anneal}
+
+The anneal raised the average by 2.90 points and improved six of seven tasks (Table~\ref{tab:results}). Over the same steps, validation loss on FineWeb rose from 3.41 to 3.55. The anneal set is textbook-style and mathematical text, so the model moved away from the web distribution measured by the validation set, while benchmark performance improved. Web-text validation loss is therefore a poor signal for judging an anneal.
+
+BoolQ fell 6.70 points. BoolQ asks yes/no questions about a passage, a format largely absent from our anneal data. Our hypothesis is that the anneal shifted the model away from passage-based reading. We have not tested it. \todo{optional: anneal ablation with a reading-comprehension component.}
+
+\subsection{Router precision}\label{sec:router}
+
+The released model must run in fp32. When we cast the router to bf16, its top-1 expert agreement with fp32 fell to 62\%, and full-model output agreement fell from 97.6\% to 61\%. With top-8-of-64 routing, the gap between the 8th and 9th expert scores is often smaller than bf16 can resolve, so rounding changes which experts are selected. \todo{define each agreement metric, the number of tokens and prompts, and which layers; consider reporting the distribution of the rank-8/rank-9 score gap.}
+
+Quantized GGUF builds keep the router in fp32. On a 7-prompt spot check, Q8\_0 matched fp32 output on all 7 prompts (+0.02\% perplexity) and Q4\_K\_M on 6 of 7 (+1.1\%). These builds are of the instruction-tuned checkpoint, not the base model reported here.
+
+\subsection{Function-calling probes}\label{sec:tools}
+
+HobbyLM-1B was not trained on tool-use data. On synthetic probes that give a list of functions and a request, the base model produced a valid call format in 88.1\% of single samples, selected the correct function in 94.8\%, and extracted the correct arguments in 54.8\%. With 64 samples (temperature 1.0, top-$p$ 1.0, at most 64 new tokens), pass@64 was 100\%, 100\% and 96\%. Earlier, lower numbers were caused by a key-value cache bug in our generation code. These probes are synthetic and not a standard benchmark; we suspect the code portion of the data contributes. \todo{number of probes, function schemas, and release of the probe set.}
+
+% ---------------------------------------------------------------------------
+\section{Limitations (for the 1B build)}\label{sec:limits}
+
+\begin{itemize}
+\item One training run with one seed; no variance estimates across runs.
+\item 100B tokens, far fewer than recent models of similar size.
+\item GPT-2 tokenizer and 1,024-token context.
+\item No evaluation of safety or bias; the base model is not instruction-tuned.
+\item Benchmark comparisons pending same-harness baselines.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section*{Release}
+
+\begin{itemize}
+\item Model: \url{https://huggingface.co/harims95/hobbylm-1b-hf} (fp32 safetensors, custom modeling code).
+\item Training code: \url{https://github.com/harims95/hobbylm-1b}.
+\item Data: \code{harims95/hobbylm-mix100b-gpt2} \todo{currently private; decide whether to release}.
+\item Training logs: WandB project \code{hobbylm-1b} \todo{make the runs public or export them}.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\appendix
+\section*{Fact sheet for review (remove before submission)}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}l l Y@{}}
+\toprule
+Claim & Value & Source \\
+\midrule
+Total / active parameters & 1,037,121,536 / 304,953,344 & Model parameter count \\
+Steps & 95,367 (main 81,062, anneal 14,305) & Launch commands \\
+Tokens per step & 1,048,576 & Config \\
+Steady step & 2.48\,s (gate), 2.49\,s (flagship check) & RESULTS-1B.md; flagship speed check \\
+Whole-run average step & 2.57\,s & WandB \code{step\_time\_ms} \\
+Throughput table & Table~\ref{tab:throughput} & RESULTS-1B.md lines 71--88 \\
+Hang symptoms and fix & Section~\ref{sec:issues} & RESULTS-1B.md lines 24--36; commit \code{df7e3ad} \\
+Main-phase final val loss & 3.4112 & Training log \\
+Final val loss & 3.5487 & Training log \\
+7-task scores & Table~\ref{tab:results} & lm-eval outputs \\
+130M scores & Table~\ref{tab:130m} & RESULTS-130M.md (40.70, 42.97); stratified rerun eval (43.34) \\
+Per-third shard mix & Table~\ref{tab:thirds} & Recomputed from \code{hobbylm/data.py}, seed 1337 \\
+Router precision and GGUF checks & Section~\ref{sec:router} & Model card; \code{gguf/README.md} \\
+Function-calling probes & Section~\ref{sec:tools} & Model card \\
+Billing & ${\sim}$\$1,167 & Jarvis account \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

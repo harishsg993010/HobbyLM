@@ -1,0 +1,6 @@
+diffusers>=0.32.0
+transformers
+sentencepiece
+protobuf
+accelerate
+trustmark

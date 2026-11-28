@@ -33,6 +33,10 @@ hobby-chat/src-tauri/gen/
 # --- Vendored/external repos (have their own git) ---
 Megatron-Bridge/
 needle/
+llama-cpp-det/
+
+# --- TrustMark weights bundled for the Space (copy from the trustmark pip package) ---
+space_image/trustmark_models/*.ckpt
 
 # --- image-gen export artifacts (download/regenerate) ---
 image_weights/

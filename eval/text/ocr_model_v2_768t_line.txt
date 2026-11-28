@@ -1,0 +1,5 @@
+Text benchmark (100 prompts: 40 one-word, 40 two-word, 20 three-word), read by Qwen3-VL-8B
+run                                        exact  all_words  word_acc | all_words by 1 / 2 / 3 words
+model_v2_768t_line                          0.43       0.51      0.55 | 0.55 / 0.47 / 0.50
+model_v2_768t_stack                         0.53       0.61      0.68 | 0.55 / 0.62 / 0.70
+model_v2_768t_plain                         0.00       0.00      0.01 | 0.00 / 0.00 / 0.00

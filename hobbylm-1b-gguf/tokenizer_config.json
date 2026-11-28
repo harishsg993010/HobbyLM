@@ -1,0 +1,23 @@
+{
+  "tokenizer_class": "GPT2Tokenizer",
+  "add_bos_token": false,
+  "add_prefix_space": false,
+  "bos_token": "<|endoftext|>",
+  "eos_token": "<|endoftext|>",
+  "unk_token": "<|endoftext|>",
+  "pad_token": "<|endoftext|>",
+  "clean_up_tokenization_spaces": false,
+  "errors": "replace",
+  "model_max_length": 4096,
+  "added_tokens_decoder": {
+    "50256": {
+      "content": "<|endoftext|>",
+      "lstrip": false,
+      "normalized": true,
+      "rstrip": false,
+      "single_word": false,
+      "special": true
+    }
+  },
+  "chat_template": "{%- set ns = namespace(n=0) -%}{%- for message in messages -%}{%- if message['role'] not in ['system', 'user', 'assistant', 'tool'] -%}{{- raise_exception('Unsupported role: ' ~ message['role'] ~ ' (expected system, user, assistant or tool)') -}}{%- endif -%}{%- if message['content'] is not none and message['content'] is not string -%}{{- raise_exception('Message content must be a string') -}}{%- endif -%}{%- if message['content'] -%}{%- if ns.n > 0 -%}{{- '\\n' -}}{%- endif -%}{{- '<|' ~ message['role'] ~ '|>\\n' ~ message['content'] -}}{%- set ns.n = ns.n + 1 -%}{%- endif -%}{%- endfor -%}{%- if add_generation_prompt -%}{%- if ns.n > 0 -%}{{- '\\n' -}}{%- endif -%}{{- '<|assistant|>\\n' -}}{%- endif -%}"
+}

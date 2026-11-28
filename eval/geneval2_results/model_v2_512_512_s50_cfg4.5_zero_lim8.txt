@@ -1,0 +1,5 @@
+GenEval 2 | run model_v2_512_512_s50_cfg4.5_zero_lim8 | 8 prompts | Soft-TIFA, Qwen/Qwen3-VL-8B-Instruct, GenEval2@a6e82d2
+Soft-TIFA GM (prompt-level): 25.60
+Soft-TIFA AM (atom-level):   66.56
+
+[soft_tifa_analysis.py failed: ZeroDivisionError: division by zero]

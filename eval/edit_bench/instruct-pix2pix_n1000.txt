@@ -1,0 +1,16 @@
+Emu Edit test set | instruct-pix2pix | 1000 edits
+              clip_dir   clip_im  clip_out        l1      dino         n
+ALL              0.075     0.852     0.271     0.123     0.772      1000
+add              0.093     0.840     0.276     0.108     0.745       149
+background       0.119     0.771     0.264     0.171     0.660       112
+color            0.137     0.888     0.278     0.143     0.835       151
+global           0.080     0.858     0.258     0.149     0.792        58
+local            0.082     0.836     0.279     0.106     0.724       107
+remove           0.004     0.872     0.255     0.086     0.794       154
+style            0.082     0.857     0.274     0.133     0.828       122
+text             0.023     0.875     0.275     0.116     0.781       147
+
+Published (Emu Edit paper, table 2), same test set: clip_dir / clip_im / clip_out / l1 / dino
+  InstructPix2Pix  0.078 / 0.834 / 0.219 / 0.121 / 0.762
+  MagicBrush       0.090 / 0.838 / 0.222 / 0.100 / 0.776
+  Emu Edit         0.109 / 0.859 / 0.231 / 0.094 / 0.819

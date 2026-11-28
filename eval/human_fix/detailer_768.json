@@ -1,0 +1,124 @@
+{
+ "a portrait of an elderly man with a white beard, soft window light": {
+  "0.45": [],
+  "0.65": []
+ },
+ "a young woman with curly hair smiling in a sunlit park": {
+  "0.45": [],
+  "0.65": []
+ },
+ "a chef in a white uniform cooking in a restaurant kitchen": {
+  "0.45": [
+   [
+    103,
+    -33,
+    588
+   ]
+  ],
+  "0.65": [
+   [
+    103,
+    -33,
+    588
+   ]
+  ]
+ },
+ "a little girl in a yellow raincoat jumping in a puddle": {
+  "0.45": [
+   [
+    119,
+    -103,
+    550
+   ]
+  ],
+  "0.65": [
+   [
+    119,
+    -103,
+    550
+   ]
+  ]
+ },
+ "a man in a suit walking down a busy city street": {
+  "0.45": [
+   [
+    147,
+    -73,
+    443
+   ]
+  ],
+  "0.65": [
+   [
+    147,
+    -73,
+    443
+   ]
+  ]
+ },
+ "a woman reading a book in a cozy cafe": {
+  "0.45": [],
+  "0.65": []
+ },
+ "a surfer riding a large wave at sunset": {
+  "0.45": [
+   [
+    297,
+    219,
+    135
+   ]
+  ],
+  "0.65": [
+   [
+    297,
+    219,
+    135
+   ]
+  ]
+ },
+ "two friends laughing together at a beach bonfire": {
+  "0.45": [
+   [
+    372,
+    188,
+    289
+   ],
+   [
+    144,
+    189,
+    288
+   ]
+  ],
+  "0.65": [
+   [
+    372,
+    188,
+    289
+   ],
+   [
+    144,
+    189,
+    288
+   ]
+  ]
+ },
+ "a farmer standing in a wheat field holding a basket of vegetables": {
+  "0.45": [
+   [
+    152,
+    -57,
+    366
+   ]
+  ],
+  "0.65": [
+   [
+    152,
+    -57,
+    366
+   ]
+  ]
+ },
+ "a basketball player dunking the ball in an indoor arena": {
+  "0.45": [],
+  "0.65": []
+ }
+}

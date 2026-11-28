@@ -1,0 +1,33 @@
+GenEval 2 | run model_v2_1024_1024_s50_cfg4.5_zero | 800 prompts | Soft-TIFA, Qwen/Qwen3-VL-8B-Instruct, GenEval2@a6e82d2
+Soft-TIFA GM (prompt-level): 8.32
+Soft-TIFA AM (atom-level):   45.70
+
+Per Atom Type Analysis (Soft-TIFA AM)
+Object:
+62.71
+Attribute:
+52.84
+Count:
+26.62
+Position:
+26.48
+Verb:
+1.94
+
+Per Atomicity Analysis (Soft-TIFA GM)
+Results for Atomicity=3
+26.4
+Results for Atomicity=4
+12.6
+Results for Atomicity=5
+10.33
+Results for Atomicity=6
+6.57
+Results for Atomicity=7
+3.16
+Results for Atomicity=8
+2.97
+Results for Atomicity=9
+2.98
+Results for Atomicity=10
+1.54

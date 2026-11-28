@@ -1,0 +1,42 @@
+{
+ "two friends laughing together at a beach bonfire": {
+  "want": 2,
+  "counts": [
+   1,
+   1,
+   2,
+   2
+  ],
+  "picked": 2
+ },
+ "a couple walking hand in hand on a beach": {
+  "want": 2,
+  "counts": [
+   3,
+   2,
+   2,
+   1
+  ],
+  "picked": 1
+ },
+ "a man and a woman sitting at a dinner table": {
+  "want": 2,
+  "counts": [
+   2,
+   3,
+   2,
+   3
+  ],
+  "picked": 0
+ },
+ "three children playing soccer in a park": {
+  "want": 3,
+  "counts": [
+   2,
+   2,
+   2,
+   2
+  ],
+  "picked": 3
+ }
+}

@@ -1,0 +1,152 @@
+[
+ {
+  "source": "a red sports car parked on a coastal road",
+  "instruction": "make the car blue",
+  "mean_abs_change": 16.5
+ },
+ {
+  "source": "a red sports car parked on a coastal road",
+  "instruction": "turn it into a snowy winter scene",
+  "mean_abs_change": 36.5
+ },
+ {
+  "source": "a wooden table with a bowl of fruit in a kitchen",
+  "instruction": "change the table to white marble",
+  "mean_abs_change": 38.7
+ },
+ {
+  "source": "a wooden table with a bowl of fruit in a kitchen",
+  "instruction": "add a vase of flowers on the table",
+  "mean_abs_change": 4.8
+ },
+ {
+  "source": "a golden retriever sitting on a lawn",
+  "instruction": "replace the dog with a cat",
+  "mean_abs_change": 32.8
+ },
+ {
+  "source": "a golden retriever sitting on a lawn",
+  "instruction": "add a red ball next to the dog",
+  "mean_abs_change": 22.7
+ },
+ {
+  "source": "a golden retriever sitting on a lawn",
+  "instruction": "make it a watercolor painting",
+  "mean_abs_change": 90.9
+ },
+ {
+  "source": "a living room with a grey sofa and a floor lamp",
+  "instruction": "remove the lamp",
+  "mean_abs_change": 2.1
+ },
+ {
+  "source": "a living room with a grey sofa and a floor lamp",
+  "instruction": "make the sofa green",
+  "mean_abs_change": 6.3
+ },
+ {
+  "source": "a mountain lake at noon under a clear sky",
+  "instruction": "change the time to sunset",
+  "mean_abs_change": 37.0
+ },
+ {
+  "source": "a mountain lake at noon under a clear sky",
+  "instruction": "make it a foggy morning",
+  "mean_abs_change": 36.8
+ },
+ {
+  "source": "a mountain lake at noon under a clear sky",
+  "instruction": "turn it into a pencil sketch",
+  "mean_abs_change": 77.9
+ },
+ {
+  "source": "a city street with a yellow taxi",
+  "instruction": "make it night time",
+  "mean_abs_change": 1.5
+ },
+ {
+  "source": "a city street with a yellow taxi",
+  "instruction": "make it rain",
+  "mean_abs_change": 1.4
+ },
+ {
+  "source": "a city street with a yellow taxi",
+  "instruction": "remove the taxi",
+  "mean_abs_change": 33.7
+ },
+ {
+  "source": "a portrait of a young woman with long brown hair",
+  "instruction": "give her glasses",
+  "mean_abs_change": 3.0
+ },
+ {
+  "source": "a portrait of a young woman with long brown hair",
+  "instruction": "change her hair to blonde",
+  "mean_abs_change": 30.4
+ },
+ {
+  "source": "a portrait of a young woman with long brown hair",
+  "instruction": "add a red hat",
+  "mean_abs_change": 5.8
+ },
+ {
+  "source": "a man in a suit walking down a busy city street",
+  "instruction": "change the suit to a yellow raincoat",
+  "mean_abs_change": 29.6
+ },
+ {
+  "source": "a man in a suit walking down a busy city street",
+  "instruction": "change the background to a beach",
+  "mean_abs_change": 12.9
+ },
+ {
+  "source": "a white cup of coffee on a wooden desk",
+  "instruction": "make the cup red",
+  "mean_abs_change": 9.5
+ },
+ {
+  "source": "a white cup of coffee on a wooden desk",
+  "instruction": "add a croissant on a plate beside the cup",
+  "mean_abs_change": 5.3
+ },
+ {
+  "source": "a white cup of coffee on a wooden desk",
+  "instruction": "replace the coffee cup with a glass of orange juice",
+  "mean_abs_change": 14.5
+ },
+ {
+  "source": "a small cottage in a green meadow",
+  "instruction": "make it autumn",
+  "mean_abs_change": 19.2
+ },
+ {
+  "source": "a small cottage in a green meadow",
+  "instruction": "add a hot air balloon in the sky",
+  "mean_abs_change": 7.1
+ },
+ {
+  "source": "a small cottage in a green meadow",
+  "instruction": "make it look like a Van Gogh painting",
+  "mean_abs_change": 62.1
+ },
+ {
+  "source": "a bowl of ramen with a soft-boiled egg on a wooden table",
+  "instruction": "remove the egg",
+  "mean_abs_change": 8.5
+ },
+ {
+  "source": "a blue bicycle leaning against a brick wall",
+  "instruction": "paint the bicycle red",
+  "mean_abs_change": 16.2
+ },
+ {
+  "source": "a blue bicycle leaning against a brick wall",
+  "instruction": "change the brick wall to a wooden fence",
+  "mean_abs_change": 2.4
+ },
+ {
+  "source": "a snow-capped mountain reflected in a calm lake",
+  "instruction": "add a small wooden boat on the lake",
+  "mean_abs_change": 1.1
+ }
+]

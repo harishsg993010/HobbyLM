@@ -1,0 +1,81 @@
+{
+ "model": "model_v2_768h",
+ "res": 768,
+ "seed": 0,
+ "humans": {
+  "pickscore": 23.601,
+  "median_head_px": 193.5,
+  "counts": [
+   1,
+   1,
+   2,
+   1,
+   1,
+   1,
+   1,
+   2,
+   1,
+   1
+  ]
+ },
+ "group": {
+  "pickscore": 22.719,
+  "median_head_px": 157.5,
+  "counts": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   5,
+   3,
+   3,
+   4
+  ],
+  "want": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   2,
+   2,
+   2,
+   2,
+   2,
+   3,
+   3,
+   3,
+   3,
+   4
+  ],
+  "count_acc": 0.95,
+  "count_acc_1": 1.0,
+  "count_acc_2": 1.0,
+  "count_acc_3": 0.75
+ },
+ "objects": {
+  "pickscore": 23.673
+ },
+ "parti": {
+  "n": 400,
+  "pickscore": 22.258,
+  "pickscore_sem": 0.066
+ }
+}
